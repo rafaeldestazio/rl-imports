@@ -1,0 +1,7 @@
+{
+  "name": "RL IMPORTS - Premium Car Dealer",
+  "description": "A luxury automotive management platform featuring AI pricing insights, CRM pipeline, marketing automation, and a public inventory showcase, all in a premium black and gold aesthetic.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
