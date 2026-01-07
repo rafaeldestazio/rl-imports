@@ -7,29 +7,33 @@ const PostSales: React.FC = () => {
   const [tasks, setTasks] = useState<any[]>([]);
 
   useEffect(() => {
-    const data = DB.getPostSales();
-    if (data.length === 0) {
-      // Mock some data if empty
-      const mock = [{
-        id: '1',
-        customer: 'João Silva',
-        car: 'BMW M4 Competition',
-        steps: [
-          { label: 'Coleta de assinaturas', completed: true },
-          { label: 'Transferência enviada', completed: true },
-          { label: 'Pagamento de taxas', completed: false },
-          { label: 'Laudo aprovado', completed: false },
-          { label: 'Documento emitido', completed: false },
-        ]
-      }];
-      setTasks(mock);
-      DB.savePostSales(mock);
-    } else {
-      setTasks(data);
-    }
+    // Correctly await the async getPostSales call
+    const loadPostSales = async () => {
+      const data = await DB.getPostSales();
+      if (data.length === 0) {
+        // Mock some data if empty
+        const mock = [{
+          id: '1',
+          customer: 'João Silva',
+          car: 'BMW M4 Competition',
+          steps: [
+            { label: 'Coleta de assinaturas', completed: true },
+            { label: 'Transferência enviada', completed: true },
+            { label: 'Pagamento de taxas', completed: false },
+            { label: 'Laudo aprovado', completed: false },
+            { label: 'Documento emitido', completed: false },
+          ]
+        }];
+        setTasks(mock);
+        await DB.savePostSales(mock);
+      } else {
+        setTasks(data);
+      }
+    };
+    loadPostSales();
   }, []);
 
-  const toggleStep = (taskId: string, stepIdx: number) => {
+  const toggleStep = async (taskId: string, stepIdx: number) => {
     const updated = tasks.map(t => {
       if (t.id === taskId) {
         const newSteps = [...t.steps];
@@ -39,7 +43,7 @@ const PostSales: React.FC = () => {
       return t;
     });
     setTasks(updated);
-    DB.savePostSales(updated);
+    await DB.savePostSales(updated);
   };
 
   return (

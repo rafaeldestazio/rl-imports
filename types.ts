@@ -44,29 +44,3 @@ export interface Lead {
   notes: string;
   createdAt: string;
 }
-
-export interface PostSaleTask {
-  id: string;
-  leadId: string;
-  vehicleId: string;
-  steps: {
-    label: string;
-    completed: boolean;
-    date?: string;
-  }[];
-}
-
-export interface ModuleSettings {
-  id: string;
-  name: string;
-  active: boolean;
-  icon: string;
-}
-
-export interface TrainingContent {
-  id: string;
-  title: string;
-  type: 'text' | 'video';
-  content: string;
-  category: string;
-}

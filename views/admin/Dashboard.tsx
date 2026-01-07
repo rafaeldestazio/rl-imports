@@ -3,103 +3,164 @@ import React, { useState, useEffect } from 'react';
 import { DB } from '../../db';
 import { 
   Users, Car, Eye, MousePointer2, TrendingUp, Clock, 
-  MapPin, Calendar, ArrowUpRight, ArrowDownRight
+  MapPin, Calendar, ArrowUpRight, ArrowDownRight, Loader2,
+  DollarSign, Zap, MessageSquare
 } from 'lucide-react';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, 
-  Tooltip, ResponsiveContainer, LineChart, Line, Cell
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, 
+  Tooltip, ResponsiveContainer, LineChart, Line
 } from 'recharts';
 
 const Dashboard: React.FC = () => {
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setVehicles(DB.getVehicles());
-    setLeads(DB.getLeads());
+    const loadDashboardData = async () => {
+      setLoading(true);
+      try {
+        const [vData, lData] = await Promise.all([
+          DB.getVehicles(),
+          DB.getLeads()
+        ]);
+        setVehicles(vData);
+        setLeads(lData);
+      } catch (error) {
+        console.error("Dashboard error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadDashboardData();
   }, []);
 
+  const totalValue = vehicles.reduce((acc, v) => acc + (v.price || 0), 0);
+
   const stats = [
-    { label: 'Total Estoque', value: vehicles.length, icon: <Car />, trend: '+2' },
-    { label: 'Novos Leads', value: leads.length, icon: <Users />, trend: '+12%' },
-    { label: 'Visualizações', value: vehicles.reduce((acc, v) => acc + v.views, 0), icon: <Eye />, trend: '+45%' },
-    { label: 'Cliques WhatsApp', value: vehicles.reduce((acc, v) => acc + v.clicks, 0), icon: <MousePointer2 />, trend: '+8%' },
+    { label: 'Valor em Estoque', value: `R$ ${(totalValue / 1000000).toFixed(1)}M`, icon: <DollarSign />, trend: '+4.5%', color: 'gold' },
+    { label: 'Leads Ativos', value: leads.length, icon: <Users />, trend: '+12%', color: 'blue' },
+    { label: 'Taxa Conversão', value: '3.2%', icon: <Zap />, trend: '+0.8%', color: 'green' },
+    { label: 'Novas Mensagens', value: '18', icon: <MessageSquare />, trend: '+24%', color: 'purple' },
   ];
 
   const chartData = [
     { name: 'Seg', views: 400, leads: 24 },
-    { name: 'Ter', views: 300, leads: 13 },
-    { name: 'Qua', views: 200, leads: 98 },
-    { name: 'Qui', views: 278, leads: 39 },
-    { name: 'Sex', views: 189, leads: 48 },
-    { name: 'Sáb', views: 239, leads: 38 },
-    { name: 'Dom', views: 349, leads: 43 },
+    { name: 'Ter', views: 300, leads: 33 },
+    { name: 'Qua', views: 600, leads: 98 },
+    { name: 'Qui', views: 478, leads: 39 },
+    { name: 'Sex', views: 789, leads: 48 },
+    { name: 'Sáb', views: 839, leads: 78 },
+    { name: 'Dom', views: 949, leads: 43 },
   ];
 
+  if (loading) {
+    return (
+      <div className="flex h-[70vh] items-center justify-center">
+        <Loader2 className="animate-spin text-gold-500" size={64} />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8">
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="space-y-10 fade-in pb-10">
+      {/* Dynamic Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div>
+          <h2 className="text-4xl font-bold text-white mb-2">Visão Executiva</h2>
+          <p className="text-gray-500 font-medium">Gestão em tempo real do ecossistema RL Imports.</p>
+        </div>
+        <div className="flex items-center gap-4 bg-white/5 border border-white/10 p-2 rounded-2xl">
+          <button className="px-6 py-2 bg-gold-500 text-black rounded-xl font-bold text-sm shadow-lg shadow-gold-500/20">Hoje</button>
+          <button className="px-6 py-2 text-gray-500 font-bold text-sm hover:text-white transition-colors">Semana</button>
+          <button className="px-6 py-2 text-gray-500 font-bold text-sm hover:text-white transition-colors">Mês</button>
+        </div>
+      </div>
+
+      {/* Premium Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {stats.map((stat, i) => (
-          <div key={i} className="bg-luxuryGray p-6 rounded-2xl border border-white/5 hover:border-gold-500/20 transition-all">
-            <div className="flex justify-between items-start mb-4">
-              <div className="p-3 bg-gold-500/10 text-gold-500 rounded-xl">
+          <div key={i} className="glass-card p-8 rounded-[2.5rem] relative overflow-hidden group hover:border-gold-500/40 transition-all">
+            <div className="flex justify-between items-start mb-6">
+              <div className="p-4 bg-black/40 text-gold-500 rounded-2xl border border-gold-500/10 group-hover:scale-110 transition-transform">
                 {stat.icon}
               </div>
-              <span className={`text-sm font-bold flex items-center gap-1 ${stat.trend.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
-                {stat.trend} {stat.trend.startsWith('+') ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>}
+              <span className="text-green-500 text-xs font-bold flex items-center gap-1 bg-green-500/10 px-3 py-1 rounded-full">
+                {stat.trend} <ArrowUpRight size={14}/>
               </span>
             </div>
-            <p className="text-gray-400 text-sm mb-1">{stat.label}</p>
-            <h3 className="text-3xl font-bold text-white">{stat.value}</h3>
+            <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">{stat.label}</p>
+            <h3 className="text-4xl font-bold text-white tracking-tight">{stat.value}</h3>
           </div>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Main Chart */}
-        <div className="lg:col-span-2 bg-luxuryGray p-8 rounded-3xl border border-white/5">
-          <div className="flex justify-between items-center mb-8">
-            <h3 className="text-xl font-bold text-white flex items-center gap-2"><TrendingUp className="text-gold-500" /> Performance Semanal</h3>
-            <select className="bg-black border border-white/10 rounded-lg px-3 py-1 text-sm text-gray-400">
-              <option>Últimos 7 dias</option>
-              <option>Último mês</option>
-            </select>
+      <div className="grid lg:grid-cols-3 gap-10">
+        {/* Advanced Charting */}
+        <div className="lg:col-span-2 glass-card p-10 rounded-[3rem]">
+          <div className="flex justify-between items-center mb-10">
+            <div>
+              <h3 className="text-2xl font-bold text-white mb-1">Tração Digital</h3>
+              <p className="text-gray-500 text-sm">Crescimento de acessos e geração de leads.</p>
+            </div>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-gold-500" />
+                <span className="text-xs text-gray-400 font-bold uppercase">Views</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-blue-500" />
+                <span className="text-xs text-gray-400 font-bold uppercase">Leads</span>
+              </div>
+            </div>
           </div>
-          <div className="h-[300px]">
+          <div className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#d4af37" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#d4af37" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
+                <XAxis dataKey="name" stroke="#555" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="#555" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #d4af37', borderRadius: '12px' }}
+                  contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #d4af37', borderRadius: '16px', color: '#fff' }}
                   itemStyle={{ color: '#d4af37' }}
                 />
-                <Line type="monotone" dataKey="views" stroke="#d4af37" strokeWidth={3} dot={{ fill: '#d4af37', r: 6 }} />
-                <Line type="monotone" dataKey="leads" stroke="#ffffff" strokeWidth={2} strokeDasharray="5 5" />
-              </LineChart>
+                <Area type="monotone" dataKey="views" stroke="#d4af37" strokeWidth={4} fillOpacity={1} fill="url(#colorViews)" />
+                <Area type="monotone" dataKey="leads" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorLeads)" />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Sales Thermometer List */}
-        <div className="bg-luxuryGray p-8 rounded-3xl border border-white/5 overflow-hidden">
-          <h3 className="text-xl font-bold text-white mb-6">Termômetro de Vendas</h3>
-          <div className="space-y-6">
+        {/* Hot Vehicles List */}
+        <div className="glass-card p-10 rounded-[3rem] overflow-hidden">
+          <div className="mb-10">
+            <h3 className="text-2xl font-bold text-white mb-1">Top Interesse</h3>
+            <p className="text-gray-500 text-sm">Veículos com maior termômetro.</p>
+          </div>
+          <div className="space-y-8">
             {vehicles.slice(0, 5).map((v, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-black border border-white/10 overflow-hidden shrink-0">
-                  <img src={v.images[0]} className="w-full h-full object-cover" />
+              <div key={i} className="flex items-center gap-6 group cursor-pointer">
+                <div className="w-20 h-14 rounded-2xl bg-black border border-white/5 overflow-hidden shrink-0 group-hover:border-gold-500/50 transition-all">
+                  <img src={v.images?.[0] || 'https://via.placeholder.com/200'} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-white truncate">{v.model}</p>
-                  <p className="text-xs text-gray-500">{v.year}</p>
+                  <p className="text-lg font-bold text-white truncate group-hover:text-gold-500 transition-colors tracking-tight">{v.model}</p>
+                  <p className="text-xs text-gray-500 font-medium uppercase tracking-widest">{v.brand}</p>
                 </div>
-                <div className="text-right">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                    v.thermometer === 'Forte' ? 'bg-green-500/10 text-green-500' : 
-                    v.thermometer === 'Médio' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-red-500/10 text-red-500'
+                <div className="text-right shrink-0">
+                  <span className={`text-[9px] font-bold px-4 py-1.5 rounded-full uppercase tracking-widest ${
+                    v.thermometer === 'Forte' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : 
+                    v.thermometer === 'Médio' ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'
                   }`}>
                     {v.thermometer}
                   </span>
@@ -107,37 +168,9 @@ const Dashboard: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
-      </div>
-
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-luxuryGray p-6 rounded-2xl border border-white/5 flex items-center gap-4">
-          <div className="p-3 bg-blue-500/10 text-blue-500 rounded-xl"><Clock /></div>
-          <div>
-            <p className="text-xs text-gray-500">Tempo Médio Venda</p>
-            <p className="font-bold text-white">14 dias</p>
-          </div>
-        </div>
-        <div className="bg-luxuryGray p-6 rounded-2xl border border-white/5 flex items-center gap-4">
-          <div className="p-3 bg-purple-500/10 text-purple-500 rounded-xl"><MapPin /></div>
-          <div>
-            <p className="text-xs text-gray-500">Cidade Top Leads</p>
-            <p className="font-bold text-white">São Paulo</p>
-          </div>
-        </div>
-        <div className="bg-luxuryGray p-6 rounded-2xl border border-white/5 flex items-center gap-4">
-          <div className="p-3 bg-amber-500/10 text-amber-500 rounded-xl"><Calendar /></div>
-          <div>
-            <p className="text-xs text-gray-500">Pico de Acesso</p>
-            <p className="font-bold text-white">Seg, 20h</p>
-          </div>
-        </div>
-        <div className="bg-luxuryGray p-6 rounded-2xl border border-white/5 flex items-center gap-4">
-          <div className="p-3 bg-pink-500/10 text-pink-500 rounded-xl"><TrendingUp /></div>
-          <div>
-            <p className="text-xs text-gray-500">Conversão Geral</p>
-            <p className="font-bold text-white">3.2%</p>
-          </div>
+          <button className="w-full mt-10 py-5 bg-white/5 border border-white/5 rounded-2xl text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white hover:bg-white/10 transition-all">
+            Ver Relatório Completo
+          </button>
         </div>
       </div>
     </div>

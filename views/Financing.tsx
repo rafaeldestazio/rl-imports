@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { DB } from '../db';
-import { CRMStatus } from '../types';
+import { CRMStatus, Lead } from '../types';
 import { ShieldCheck, CreditCard, User, Mail, Phone, Car, Wallet, Clock, Send, CheckCircle } from 'lucide-react';
 
 const Financing: React.FC = () => {
@@ -18,13 +18,12 @@ const Financing: React.FC = () => {
 
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new lead in CRM
-    const leads = DB.getLeads();
-    const newLead = {
-      id: Math.random().toString(36).substr(2, 9),
+    // Correctly await the async getLeads call
+    const existingLeads = await DB.getLeads();
+    const newLead: Partial<Lead> = {
       name: formData.name,
       email: formData.email,
       phone: formData.phone,
@@ -38,7 +37,8 @@ const Financing: React.FC = () => {
       createdAt: new Date().toISOString()
     };
     
-    DB.saveLeads([newLead, ...leads]);
+    // Correctly await the plural saveLeads method
+    await DB.saveLeads([newLead, ...existingLeads]);
     setSubmitted(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

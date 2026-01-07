@@ -1,48 +1,63 @@
 
+import { createClient } from '@supabase/supabase-js';
 import { Vehicle, Lead } from './types';
-import { INITIAL_VEHICLES as SEED_VEHICLES } from './constants';
 
-const KEYS = {
-  VEHICLES: 'rl_imports_vehicles',
-  LEADS: 'rl_imports_leads',
-  MODULES: 'rl_imports_modules',
-  POST_SALES: 'rl_imports_post_sales',
-  USER: 'rl_imports_user'
-};
+const SUPABASE_URL = 'https://oqzpoocehjeqyhgxnjze.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_hCt_ExqzvugusmngpzE_IA_Nre5lgTZ';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const LOCAL_VEHICLES = 'rl_vehicles_cache';
 
 export const DB = {
-  getVehicles: (): any[] => {
-    const data = localStorage.getItem(KEYS.VEHICLES);
-    return data ? JSON.parse(data) : SEED_VEHICLES;
+  getVehicles: async (): Promise<Vehicle[]> => {
+    try {
+      const { data, error } = await supabase.from('vehicles').select('*').order('createdAt', { ascending: false });
+      if (error) throw error;
+      if (data && data.length > 0) {
+        localStorage.setItem(LOCAL_VEHICLES, JSON.stringify(data));
+        return data;
+      }
+    } catch (e) {
+      console.warn("DB Offline, using cache");
+    }
+    const local = localStorage.getItem(LOCAL_VEHICLES);
+    return local ? JSON.parse(local) : [];
   },
-  saveVehicles: (v: any[]) => localStorage.setItem(KEYS.VEHICLES, JSON.stringify(v)),
-  
-  getLeads: (): any[] => {
-    const data = localStorage.getItem(KEYS.LEADS);
-    return data ? JSON.parse(data) : [];
-  },
-  saveLeads: (l: any[]) => localStorage.setItem(KEYS.LEADS, JSON.stringify(l)),
-  
-  getModules: () => {
-    const data = localStorage.getItem(KEYS.MODULES);
-    if (!data) return [
-      { id: 'pricing', active: true },
-      { id: 'financing', active: true },
-      { id: 'crm', active: true },
-      { id: 'ads', active: true },
-      { id: 'chatbot', active: true }
-    ];
-    return JSON.parse(data);
-  },
-  saveModules: (m: any[]) => localStorage.setItem(KEYS.MODULES, JSON.stringify(m)),
 
-  getPostSales: (): any[] => {
-    const data = localStorage.getItem(KEYS.POST_SALES);
-    return data ? JSON.parse(data) : [];
+  saveVehicle: async (vehicle: Vehicle) => {
+    try {
+      await supabase.from('vehicles').upsert(vehicle);
+    } catch (e) {
+      console.error("Save error", e);
+    }
   },
-  savePostSales: (ps: any[]) => localStorage.setItem(KEYS.POST_SALES, JSON.stringify(ps)),
 
-  isAuthenticated: () => !!localStorage.getItem(KEYS.USER),
-  login: () => localStorage.setItem(KEYS.USER, 'admin'),
-  logout: () => localStorage.removeItem(KEYS.USER)
+  deleteVehicle: async (id: string) => {
+    try {
+      await supabase.from('vehicles').delete().eq('id', id);
+    } catch (e) {}
+  },
+
+  getLeads: async (): Promise<Lead[]> => {
+    try {
+      const { data } = await supabase.from('leads').select('*').order('createdAt', { ascending: false });
+      return data || [];
+    } catch (e) { return []; }
+  },
+
+  saveLeads: async (leads: Partial<Lead>[]) => {
+    try {
+      await supabase.from('leads').upsert(leads);
+    } catch (e) {}
+  },
+
+  getModules: async () => [{ id: 'pricing', active: true }],
+  saveModules: async (modules: any[]) => {},
+  getPostSales: async () => [],
+  savePostSales: async (tasks: any[]) => {},
+
+  isAuthenticated: () => !!localStorage.getItem('rl_auth'),
+  login: () => localStorage.setItem('rl_auth', 'true'),
+  logout: () => localStorage.removeItem('rl_auth')
 };

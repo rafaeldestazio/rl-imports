@@ -11,13 +11,19 @@ const CRM: React.FC = () => {
   const statuses = Object.values(CRMStatus);
 
   useEffect(() => {
-    setLeads(DB.getLeads());
+    // Correctly await the async getLeads call
+    const loadLeads = async () => {
+      const data = await DB.getLeads();
+      setLeads(data);
+    };
+    loadLeads();
   }, []);
 
-  const updateStatus = (id: string, newStatus: CRMStatus) => {
+  const updateStatus = async (id: string, newStatus: CRMStatus) => {
     const updated = leads.map(l => l.id === id ? { ...l, status: newStatus } : l);
     setLeads(updated);
-    DB.saveLeads(updated);
+    // Correctly await the plural saveLeads method
+    await DB.saveLeads(updated);
   };
 
   const getLeadsByStatus = (status: CRMStatus) => 
@@ -38,7 +44,7 @@ const CRM: React.FC = () => {
         </div>
         <button 
           className="bg-gold-500 text-black px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-gold-400 transition-all"
-          onClick={() => {
+          onClick={async () => {
             const nl: Lead = {
               id: Math.random().toString(),
               name: 'Novo Cliente',
@@ -50,7 +56,8 @@ const CRM: React.FC = () => {
             };
             const updated = [nl, ...leads];
             setLeads(updated);
-            DB.saveLeads(updated);
+            // Correctly await the plural saveLeads method
+            await DB.saveLeads(updated);
           }}
         >
           <UserPlus size={20} /> Novo Lead

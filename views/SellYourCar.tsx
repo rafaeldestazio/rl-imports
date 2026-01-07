@@ -1,6 +1,7 @@
+
 import React, { useState, useRef } from 'react';
 import { DB } from '../db';
-import { CRMStatus } from '../types';
+import { CRMStatus, Lead } from '../types';
 import { 
   Car, User, Mail, Phone, Gauge, Calendar, 
   DollarSign, CheckCircle, Send, ShieldCheck, 
@@ -56,13 +57,12 @@ const SellYourCar: React.FC = () => {
     setImages(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new lead in CRM
-    const leads = DB.getLeads();
-    const newLead = {
-      id: Math.random().toString(36).substr(2, 9),
+    // Correctly await the async getLeads call
+    const existingLeads = await DB.getLeads();
+    const newLead: Partial<Lead> = {
       name: formData.name,
       email: formData.email,
       phone: formData.phone,
@@ -76,9 +76,8 @@ const SellYourCar: React.FC = () => {
       createdAt: new Date().toISOString()
     };
     
-    // In a real app, we'd store the image IDs or URLs. 
-    // Here we simulate attachment presence in the notes for the admin.
-    DB.saveLeads([newLead, ...leads]);
+    // Correctly await the plural saveLeads method
+    await DB.saveLeads([newLead, ...existingLeads]);
     setSubmitted(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -86,7 +85,7 @@ const SellYourCar: React.FC = () => {
   if (submitted) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <div className="w-20 h-20 bg-gold-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-[0_0_40px_rgba(212,175,55,0.3)] animate-pulse">
+        <div className="w-20 h-20 bg-gold-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-[0_0_40px_rgba(212,175,55,0.3)] animate-bounce">
           <CheckCircle size={40} className="text-black" />
         </div>
         <h1 className="text-4xl font-serif font-bold text-white mb-4">Proposta Recebida!</h1>

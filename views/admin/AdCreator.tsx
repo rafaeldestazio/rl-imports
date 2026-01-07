@@ -9,9 +9,13 @@ const AdCreator: React.FC = () => {
   const [selectedCar, setSelectedCar] = useState<Vehicle | null>(null);
 
   useEffect(() => {
-    const v = DB.getVehicles();
-    setVehicles(v);
-    if (v.length > 0) setSelectedCar(v[0]);
+    // Correctly await the async getVehicles call
+    const loadData = async () => {
+      const v = await DB.getVehicles();
+      setVehicles(v);
+      if (v.length > 0) setSelectedCar(v[0]);
+    };
+    loadData();
   }, []);
 
   if (!selectedCar) return null;

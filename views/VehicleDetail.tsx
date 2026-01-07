@@ -11,14 +11,18 @@ const VehicleDetail: React.FC = () => {
   const [activeImage, setActiveImage] = useState(0);
 
   useEffect(() => {
-    const vehicles = DB.getVehicles();
-    const found = vehicles.find(v => v.id === id);
-    if (found) {
-      setCar(found);
-      // Track view
-      found.views++;
-      DB.saveVehicles(vehicles);
-    }
+    // Correctly handle the async call inside useEffect
+    const loadVehicle = async () => {
+      const vehicles = await DB.getVehicles();
+      const found = vehicles.find(v => v.id === id);
+      if (found) {
+        setCar(found);
+        // Track view
+        const updatedVehicle = { ...found, views: found.views + 1 };
+        await DB.saveVehicle(updatedVehicle);
+      }
+    };
+    loadVehicle();
   }, [id]);
 
   if (!car) return <div className="p-20 text-center text-gold-500">Veículo não encontrado.</div>;
